@@ -202,15 +202,18 @@
       '<button type="button" class="setbtn tmp" id="refbtn" aria-label="Refrescar" title="Refrescar">&#8635;</button><button type="button" class="setbtn" id="setbtn" aria-label="Ajustes" title="Ajustes">Ajustes</button></div><div class="hero" id="res" aria-live="polite"></div>' +
       '<div class="ctl">' +
 
-      '<section class="card cur"><div class="ch"><span class="lbl">Batería ahora</span><span class="val" id="vCur"></span></div>' +
-      '<div class="rng"><button type="button" class="btn" data-adj="cur" data-d="-1" aria-label="Restar 1 %">−</button><input type="range" id="rCur" min="0" max="100" step="1" aria-label="Batería ahora"><button type="button" class="btn" data-adj="cur" data-d="1" aria-label="Sumar 1 %">+</button></div></section>' +
+      '<section class="card bat"><div class="batbar" aria-hidden="true"><i class="bt" id="bTgt"></i><i class="bc" id="bCur"></i></div>' +
+      '<div class="brow cur"><div class="ch"><span class="lbl">Batería ahora</span><span class="val" id="vCur"></span></div>' +
+      '<div class="rng"><button type="button" class="btn" data-adj="cur" data-d="-1" aria-label="Restar 1 %">−</button><input type="range" id="rCur" min="0" max="100" step="1" aria-label="Batería ahora"><button type="button" class="btn" data-adj="cur" data-d="1" aria-label="Sumar 1 %">+</button></div></div>' +
 
-      '<section class="card tgt"><div class="ch"><span class="lbl">Cargar hasta</span><span class="val" id="vTgt"></span></div>' +
-      '<div class="rng"><button type="button" class="btn" data-adj="tgt" data-d="-1" aria-label="Restar 1 %">−</button><input type="range" id="rTgt" min="0" max="100" step="1" aria-label="Cargar hasta"><button type="button" class="btn" data-adj="tgt" data-d="1" aria-label="Sumar 1 %">+</button></div></section>' +
+      '<div class="brow tgt"><div class="ch"><span class="lbl">Cargar hasta</span><span class="val" id="vTgt"></span></div>' +
+      '<div class="rng"><button type="button" class="btn" data-adj="tgt" data-d="-1" aria-label="Restar 1 %">−</button><input type="range" id="rTgt" min="0" max="100" step="1" aria-label="Cargar hasta"><button type="button" class="btn" data-adj="tgt" data-d="1" aria-label="Sumar 1 %">+</button></div></div>' +
 
-      '<section class="card need"><div class="ch"><span class="lbl">Lo necesito listo a las</span></div><div class="trow">' + tb("need", [["-60", "−1 h"], ["-15", "−15"]]) +
-      '<button type="button" class="val tap" id="vNeed" data-wheel="need" aria-label="Elegir hora"></button>' + tb("need", [["15", "+15"], ["60", "+1 h"]]) + '</div></section>' +
-      '</div>';
+      '</section>' +
+
+      '<section class="card need"><div class="ch"><span class="lbl">Lo necesito listo a las</span></div><div class="trow">' + tb("need", [["-15", "−15"]]) +
+      '<button type="button" class="val tap" id="vNeed" data-wheel="need" aria-label="Elegir hora"></button>' + tb("need", [["15", "+15"]]) + '</div></section>' +
+      '</div><div class="foot" id="foot"></div>';
   }
 
   /* ---------- Cálculo ---------- */
@@ -273,7 +276,6 @@
     var el = $("res"); if (!el) return;
     var o = compute();
     if (!o) { el.innerHTML = '<p class="msg warn">Revisa la batería, la potencia y el rendimiento en Ajustes.</p>'; return; }
-    var mini = '<div class="mini" aria-hidden="true"><span class="mbar"><i class="ma"></i><i class="mb"></i></span></div>';
     var inst = isStandalone() ? '' : '<button type="button" class="instbtn" id="instBtn" aria-label="Instalar la app"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span>Instalar</span></button>';
     var head = sim
       ? '<div class="ebrow"><div class="eyebrow">Si lo enchufas a las ' + o.l1v + ' · ' + o.l2 + '</div>' + inst + '</div><div class="rbig l2' + (o.reached ? '' : ' bad') + ' main">' + o.l2v + '</div>'
@@ -283,18 +285,44 @@
     var links = sim
       ? '<div class="simbar"><span>Simulación: enchufo a las ' + sim + '</span><button type="button" class="link" id="simOff">Quitar</button></div>'
       : '';
-    el.innerHTML = head +
-      '<p class="msg ' + o.kind + '">' + o.text + '</p>' +
-      '<div class="costline"><span class="cost">' + money(o.total) + '</span><span class="break">con impuestos' + (o.chargedMin > 0 ? ' · ' + durText(o.chargedMin) + ' · ' + kwhText(o.kwhGridDone) : '') + '</span></div>' +
-      tip + links +
-      '<div class="links"><button type="button" class="link" id="simBtn">Otra hora de enchufe</button><button type="button" class="link" id="howBtn">Cómo se calcula</button>' + mini + '</div>';
+    var timeline = '<div class="tl" role="img" aria-label="Línea de tiempo de la carga"><i class="tlc"></i><i class="tln"></i></div><div class="tlx"><span></span><span>Verde: horas valle</span><span></span></div>';
+    var cut = head.indexOf('<div class="rbig');
+    el.innerHTML = head.slice(0, cut) +
+      '<div class="top">' + head.slice(cut) + '<div class="money"><span class="cost">' + money(o.total) + '</span><span class="break">con impuestos</span>' +
+      (o.chargedMin > 0 ? '<span class="break">' + kwhText(o.kwhGridDone) + ' · ' + durText(o.chargedMin) + '</span>' : '') + '</div></div>' +
+      '<p class="msg ' + o.kind + '">' + o.text + '</p>' + timeline + tip + links;
     el.className = "hero " + o.kind;
-    var ma = el.querySelector(".ma"), mb = el.querySelector(".mb"), c0 = Math.max(0, Math.min(100, num(S.cur, 0))), t0 = Math.max(0, Math.min(100, num(S.tgt, 0)));
-    if (ma && mb) { ma.style.width = c0 + "%"; mb.style.left = c0 + "%"; mb.style.width = Math.max(0, t0 - c0) + "%"; }
+    drawTimeline(el, o.det);
+    var foot = $("foot");
+    if (foot && !foot.firstChild) foot.innerHTML = '<button type="button" class="fbtn" id="simBtn">Otra hora de enchufe</button><button type="button" class="fbtn" id="howBtn">Cómo se calcula</button>';
     var big = el.querySelector(".rbig.main");
     if (big) { if (lastBig !== null && lastBig !== big.textContent) big.classList.add("tick"); lastBig = big.textContent; }
   }
 
+
+  /* Línea de tiempo: horas valle, tramo de carga y hora en que se necesita. Los estilos se ponen desde JS (la CSP no admite atributos style). */
+  function drawTimeline(el, d) {
+    var bar = el.querySelector(".tl"); if (!bar) return;
+    var H = 3600000, start = d.effStart.getTime(), need = d.need.getTime(), end = d.fullEnd.getTime();
+    var a = Math.floor((Math.min(start, need - 12 * H) - H / 2) / H) * H, b = Math.ceil((Math.max(need, end) + H / 2) / H) * H, len = b - a;
+    var pct = function (t) { return ((t - a) / len * 100).toFixed(2) + "%"; };
+    var wide = function (ms) { return (ms / len * 100).toFixed(2) + "%"; };
+    var from = null;
+    for (var t = a; t <= b; t += 60000) {
+      var x = new Date(t), v = t < b && inValle(x.getHours() * 60 + x.getMinutes());
+      if (v && from === null) from = t;
+      if (!v && from !== null) {
+        var seg = document.createElement("i"); seg.className = "tlv";
+        seg.style.setProperty("left", pct(from)); seg.style.setProperty("width", wide(t - from));
+        bar.insertBefore(seg, bar.firstChild); from = null;
+      }
+    }
+    var c = bar.querySelector(".tlc"), n = bar.querySelector(".tln");
+    c.style.setProperty("left", pct(start)); c.style.setProperty("width", wide(end - start));
+    n.style.setProperty("left", pct(need));
+    var lab = el.querySelectorAll(".tlx span");
+    lab[0].textContent = hm(new Date(a)); lab[2].textContent = hm(new Date(b));
+  }
 
   /* Hora de enchufe más barata que aun así termina con el margen pedido */
   function cheapest(d) {
@@ -345,6 +373,8 @@
     $("rTgt").value = num(S.tgt, 0);
     $("rCur").style.setProperty("--p", num(S.cur, 0) + "%");
     $("rTgt").style.setProperty("--p", num(S.tgt, 0) + "%");
+    $("bCur").style.setProperty("width", num(S.cur, 0) + "%");
+    $("bTgt").style.setProperty("width", num(S.tgt, 0) + "%");
     Array.prototype.forEach.call(document.querySelectorAll("#root [data-set]"), function (b) {
       var k = b.getAttribute("data-set");
       if (k === "tgt") b.setAttribute("aria-pressed", String(String(S[k]) === b.getAttribute("data-v")));
